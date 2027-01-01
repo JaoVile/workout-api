@@ -1,18 +1,31 @@
-# workout_api/configs/database.py
+from collections.abc import AsyncGenerator
+from typing import Any
 
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import sessionmaker
+from fastapi import HTTPException, status
+
 from workout_api.configs.settings import settings
 
-# A linha abaixo foi corrigida de DB_URL para DATABASE_URL
-engine = create_async_engine(settings.DATABASE_URL, echo=False)
+try:
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.orm import sessionmaker
 
-async_session = sessionmaker(
-    engine, class_=AsyncSession, expire_on_commit=False
-)
+    engine: Any = create_async_engine(settings.DATABASE_URL, echo=False)
+    async_session: Any = sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False
+    )
+    DATABASE_DRIVER_AVAILABLE = True
+except (ImportError, ModuleNotFoundError):
+    AsyncSession = Any  # type: ignore[assignment,misc]
+    engine = None
+    async_session = None
+    DATABASE_DRIVER_AVAILABLE = False
 
-from typing import AsyncGenerator
 
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_session() -> AsyncGenerator[Any, None]:
+    if not DATABASE_DRIVER_AVAILABLE or async_session is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Driver assíncrono do Postgres (asyncpg/greenlet) indisponível neste ambiente.",
+        )
     async with async_session() as session:
         yield session

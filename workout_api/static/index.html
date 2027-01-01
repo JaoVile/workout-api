@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkoutAPI — Gerador de Treinos Personalizados</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-size='34' font-weight='800' fill='%23051318'%3EW%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-2: #18202c;
+      --surface-3: #1f2a3a;
+      --border: #263244;
+      --text: #e8eef6;
+      --muted: #93a4bc;
+      --accent: #22d3ee;
+      --accent-2: #10b981;
+      --accent-soft: rgba(34, 211, 238, 0.12);
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.14);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(34, 211, 238, 0.10), transparent 60%),
+        radial-gradient(700px 420px at 95% 0%, rgba(16, 185, 129, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: rgba(18, 24, 33, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #06131a;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--accent-2); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--danger); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: #3a4c66;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #051318;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+
+    /* Main Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-sub {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* Demo profiles */
+    .profiles-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .profile-btn {
+      text-align: left;
+      padding: 10px 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .profile-btn:hover,
+    .profile-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .profile-btn strong {
+      display: block;
+      font-size: 0.82rem;
+      margin-bottom: 2px;
+    }
+
+    .profile-btn span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+
+    .chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chip.injury.selected {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .form-submit {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      font-size: 0.94rem;
+    }
+
+    /* Plan output */
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+    }
+
+    .empty-state h2 {
+      color: var(--text);
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .plan-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .plan-header h2 {
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .plan-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1rem;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .stat small {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--accent-2);
+      margin-top: 2px;
+    }
+
+    .alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.82rem;
+    }
+
+    .summary-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      font-size: 0.86rem;
+      color: #d6e2f2;
+      margin-bottom: 18px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .day-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .day-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .day-top h3 { font-size: 1.02rem; }
+    .day-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .progress-bar {
+      height: 7px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .note-strip {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(11, 15, 20, 0.55);
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .ex-item {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 11px;
+      align-items: start;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .ex-item.done {
+      opacity: 0.68;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .ex-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent-2);
+      cursor: pointer;
+    }
+
+    .ex-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .ex-item.done .ex-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .ex-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: #c7d5e8;
+      font-weight: 600;
+    }
+
+    .badge.adapt {
+      background: var(--green-soft);
+      color: #6ee7b7;
+    }
+
+    .ex-tip {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .ex-metrics {
+      text-align: right;
+      white-space: nowrap;
+      font-size: 0.82rem;
+    }
+
+    .ex-metrics strong {
+      display: block;
+      color: var(--accent);
+      font-size: 0.92rem;
+    }
+
+    .ex-metrics span {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    /* History */
+    .history-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .history-item button {
+      margin-left: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { border-color: var(--danger); background: #2c141d; }
+
+    .disclaimer {
+      margin-top: 14px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .profiles-grid, .form-grid { grid-template-columns: 1fr; }
+      .ex-item { grid-template-columns: 22px 1fr; }
+      .ex-metrics { grid-column: 2; text-align: left; }
+    }
+
+    @media print {
+      body { background: #fff; color: #111; }
+      header, .left-panel, .plan-actions, .tabs, .history-section, .toast { display: none !important; }
+      .layout { display: block; }
+      .card, .day-card, .ex-item, .stat {
+        background: #fff !important;
+        color: #111 !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+      }
+      .stat span, .day-meta, .ex-tip, .note-strip, .ex-metrics span { color: #444 !important; }
+      .ex-metrics strong { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">W</div>
+        <div>
+          <h1>WorkoutAPI — Gerador de Treinos</h1>
+          <p>Motor determinístico inteligente + API REST FastAPI (funciona 100% sem chave externa)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="status-pill" id="healthPill" title="Status verificado em /health">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">Verificando API...</span>
+        </div>
+        <a class="btn btn-sm" href="/docs" target="_blank" rel="noopener">Swagger /docs</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Left: Form -->
+      <section class="card left-panel">
+        <div class="card-title">
+          <span>Perfil &amp; Características</span>
+          <span class="badge" id="catalogCount">— exercícios</span>
+        </div>
+        <p class="card-sub">Escolha um perfil demo ou personalize seus dados e descrição livre.</p>
+
+        <div class="profiles-grid" id="profilesGrid"></div>
+
+        <form id="workoutForm">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="nome">Nome</label>
+              <input id="nome" type="text" maxlength="80" placeholder="Ex.: Lucas Andrade" required />
+            </div>
+
+            <div class="field">
+              <label for="idade">Idade (anos)</label>
+              <input id="idade" type="number" min="12" max="100" value="26" required />
+            </div>
+
+            <div class="field">
+              <label for="sexo">Sexo (opcional)</label>
+              <select id="sexo">
+                <option value="">Prefiro não informar</option>
+                <option value="M">Masculino</option>
+                <option value="F">Feminino</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="peso_kg">Peso (kg)</label>
+              <input id="peso_kg" type="number" step="0.1" min="21" max="350" value="78" required />
+            </div>
+
+            <div class="field">
+              <label for="altura_cm">Altura (cm)</label>
+              <input id="altura_cm" type="number" step="0.5" min="101" max="250" value="178" required />
+            </div>
+
+            <div class="field">
+              <label for="objetivo">Objetivo</label>
+              <select id="objetivo"></select>
+            </div>
+
+            <div class="field">
+              <label for="nivel">Nível</label>
+              <select id="nivel"></select>
+            </div>
+
+            <div class="field">
+              <label for="dias_semana">Dias por semana</label>
+              <select id="dias_semana">
+                <option value="2">2 dias (Full Body)</option>
+                <option value="3">3 dias</option>
+                <option value="4" selected>4 dias (Upper/Lower)</option>
+                <option value="5">5 dias</option>
+                <option value="6">6 dias (PPL 2x)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="duracao_minutos">Duração (min)</label>
+              <input id="duracao_minutos" type="number" min="20" max="150" value="55" required />
+            </div>
+
+            <div class="field full">
+              <label>Equipamentos disponíveis</label>
+              <div class="chips" id="equipChips"></div>
+            </div>
+
+            <div class="field full">
+              <label>Lesões ou limitações</label>
+              <div class="chips" id="injuryChips"></div>
+            </div>
+
+            <div class="field full">
+              <label for="descricao_livre">Descrição livre (rotina, foco, restrições)</label>
+              <textarea id="descricao_livre" maxlength="1000" placeholder="Ex.: Tenho pouco tempo pela manhã, desconforto no joelho em saltos e quero melhorar postura..."></textarea>
+            </div>
+          </div>
+
+          <button class="btn btn-primary form-submit" type="submit" id="submitBtn">
+            Gerar Plano de Treino
+          </button>
+        </form>
+
+        <div class="history-section">
+          <div class="card-title" style="font-size: 0.9rem;">
+            <span>Histórico local</span>
+            <button class="btn btn-sm" type="button" id="clearHistoryBtn">Limpar</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <span style="font-size: 0.78rem; color: var(--muted);">Nenhum plano salvo ainda.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Plan output -->
+      <section class="card" id="planPanel">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">⚡</div>
+          <h2>Pronto para montar seu treino</h2>
+          <p>Preencha seu perfil ao lado ou clique em um dos perfis demo para gerar uma divisão semanal personalizada com cálculo de IMC, adaptações para lesões e checklist interativo.</p>
+        </div>
+
+        <div id="planContent" style="display: none;">
+          <div class="plan-header">
+            <div>
+              <h2 id="planTitle">Plano de Treino</h2>
+              <p class="card-sub" id="planSubtitle" style="margin-bottom: 0;"></p>
+            </div>
+            <div class="plan-actions">
+              <button class="btn btn-sm" type="button" id="copyMdBtn">Copiar Markdown</button>
+              <button class="btn btn-sm" type="button" id="printBtn">Imprimir / PDF</button>
+            </div>
+          </div>
+
+          <div class="stats-row" id="statsRow"></div>
+          <div class="alerts" id="alertsBox"></div>
+          <div class="summary-box" id="summaryBox"></div>
+
+          <div class="tabs" id="dayTabs"></div>
+          <div id="dayContainer"></div>
+          <p class="disclaimer">Aviso: plano gerado automaticamente para fins educacionais. Consulte um profissional de educação física antes de iniciar treinos intensos.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "workoutapi_plans_v1";
+    const CHECKS_KEY = "workoutapi_checks_v1";
+
+    let catalog = null;
+    let currentPlan = null;
+    let activeDayIdx = 0;
+    const selectedEquip = new Set(["peso_corporal", "halteres", "maquinas"]);
+    const selectedInjuries = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, isError = false) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = "toast"; }, 3000);
+    }
+
+    async function checkHealth() {
+      const dot = $("healthDot");
+      const text = $("healthText");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const dbConnected = data.database === "connected";
+        dot.className = "dot " + (dbConnected ? "ok" : "warn");
+        text.textContent = dbConnected
+          ? `API online • Postgres OK`
+          : `API online • Modo standalone`;
+      } catch {
+        dot.className = "dot err";
+        text.textContent = "API indisponível";
+      }
+    }
+
+    function renderChips(containerId, items, targetSet, isInjury = false) {
+      const container = $(containerId);
+      container.innerHTML = "";
+      items.forEach((item) => {
+        const id = typeof item === "string" ? item : item.id;
+        const label = typeof item === "string" ? item : item.label;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (isInjury ? " injury" : "") + (targetSet.has(id) ? " selected" : "");
+        btn.textContent = label;
+        btn.dataset.id = id;
+        btn.addEventListener("click", () => {
+          if (targetSet.has(id)) targetSet.delete(id);
+          else targetSet.add(id);
+          btn.classList.toggle("selected");
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function syncChips() {
+      document.querySelectorAll("#equipChips .chip").forEach((c) => {
+        c.classList.toggle("selected", selectedEquip.has(c.dataset.id));
+      });
+      document.querySelectorAll("#injuryChips .chip").forEach((c) => {
+        c.classList.toggle("selected", selectedInjuries.has(c.dataset.id));
+      });
+    }
+
+    function applyProfile(profile) {
+      const p = profile.payload;
+      $("nome").value = p.nome;
+      $("idade").value = p.idade;
+      $("sexo").value = p.sexo || "";
+      $("peso_kg").value = p.peso_kg;
+      $("altura_cm").value = p.altura_cm;
+      $("objetivo").value = p.objetivo;
+      $("nivel").value = p.nivel;
+      $("dias_semana").value = String(p.dias_semana);
+      $("duracao_minutos").value = p.duracao_minutos;
+      $("descricao_livre").value = p.descricao_livre || "";
+
+      selectedEquip.clear();
+      (p.equipamentos || []).forEach((e) => selectedEquip.add(e));
+      selectedInjuries.clear();
+      (p.lesoes_limitacoes || []).forEach((l) => selectedInjuries.add(l));
+      syncChips();
+
+      document.querySelectorAll(".profile-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === profile.id);
+      });
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch("/treinos/catalogo");
+        if (!res.ok) throw new Error("Falha ao carregar catálogo");
+        catalog = await res.json();
+
+        $("catalogCount").textContent = `${catalog.total_exercicios} exercícios`;
+
+        const objSel = $("objetivo");
+        objSel.innerHTML = catalog.objetivos
+          .map((o) => `<option value="${o.id}">${o.label}</option>`)
+          .join("");
+
+        const nivSel = $("nivel");
+        nivSel.innerHTML = catalog.niveis
+          .map((n) => `<option value="${n.id}">${n.label}</option>`)
+          .join("");
+
+        renderChips("equipChips", catalog.equipamentos, selectedEquip, false);
+        renderChips("injuryChips", catalog.lesoes_comuns, selectedInjuries, true);
+
+        const grid = $("profilesGrid");
+        grid.innerHTML = "";
+        catalog.perfis_demo.forEach((prof) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "profile-btn";
+          btn.dataset.id = prof.id;
+          btn.innerHTML = `<strong>${prof.titulo}</strong><span>${prof.subtitulo}</span>`;
+          btn.addEventListener("click", () => {
+            applyProfile(prof);
+            showToast(`Perfil "${prof.titulo}" carregado`);
+          });
+          grid.appendChild(btn);
+        });
+
+        if (catalog.perfis_demo.length > 0) {
+          applyProfile(catalog.perfis_demo[0]);
+        }
+      } catch (err) {
+        showToast("Erro ao carregar catálogo da API", true);
+        console.error(err);
+      }
+    }
+
+    function getChecks() {
+      try { return JSON.parse(localStorage.getItem(CHECKS_KEY) || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveChecks(obj) {
+      localStorage.setItem(CHECKS_KEY, JSON.stringify(obj));
+    }
+
+    function getPlanKey(plan, dayId, exIdx) {
+      return `${plan.gerado_em}::${dayId}::${exIdx}`;
+    }
+
+    function renderDay(plan, idx) {
+      activeDayIdx = idx;
+      const day = plan.dias[idx];
+      if (!day) return;
+
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+      });
+
+      const checks = getChecks();
+      const doneCount = day.exercicios.filter((_, i) => checks[getPlanKey(plan, day.id, i)]).length;
+      const total = day.exercicios.length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      const container = $("dayContainer");
+      container.innerHTML = `
+        <div class="day-card">
+          <div class="day-top">
+            <div>
+              <h3>${day.dia_label} — ${day.titulo}</h3>
+              <div class="day-meta">Foco: ${day.foco} • ~${day.duracao_estimada_min} min</div>
+            </div>
+            <span class="badge" id="progressLabel">${doneCount}/${total} concluídos (${pct}%)</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:${pct}%"></div></div>
+          <div class="note-strip"><strong>Aquecimento:</strong> ${day.aquecimento}</div>
+          <div class="exercise-list" id="exList"></div>
+          <div class="note-strip" style="margin-bottom:0;"><strong>Finalização:</strong> ${day.finalizacao}</div>
+        </div>
+      `;
+
+      const list = $("exList");
+      day.exercicios.forEach((ex, i) => {
+        const key = getPlanKey(plan, day.id, i);
+        const checked = Boolean(checks[key]);
+        const row = document.createElement("div");
+        row.className = "ex-item" + (checked ? " done" : "");
+        row.innerHTML = `
+          <input type="checkbox" class="ex-check" ${checked ? "checked" : ""} aria-label="Marcar ${ex.nome}" />
+          <div>
+            <div class="ex-name">${ex.nome}</div>
+            <div class="ex-tags">
+              <span class="badge">${ex.grupo_muscular}</span>
+              <span class="badge">${ex.equipamento}</span>
+              ${ex.adaptacao ? `<span class="badge adapt">Adaptado</span>` : ""}
+            </div>
+            <div class="ex-tip">${ex.dica_execucao}${ex.adaptacao ? ` • ${ex.adaptacao}` : ""}</div>
+          </div>
+          <div class="ex-metrics">
+            <strong>${ex.series} × ${ex.repeticoes}</strong>
+            <span>${ex.descanso_seg > 0 ? `Descanso ${ex.descanso_seg}s` : "Contínuo"}</span>
+            <span>${ex.rpe}</span>
+          </div>
+        `;
+        const cb = row.querySelector(".ex-check");
+        cb.addEventListener("change", () => {
+          const updated = getChecks();
+          updated[key] = cb.checked;
+          saveChecks(updated);
+          row.classList.toggle("done", cb.checked);
+          const nowDone = day.exercicios.filter((_, k) => updated[getPlanKey(plan, day.id, k)]).length;
+          const nowPct = total ? Math.round((nowDone / total) * 100) : 0;
+          $("progressLabel").textContent = `${nowDone}/${total} concluídos (${nowPct}%)`;
+          $("progressFill").style.width = `${nowPct}%`;
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function renderPlan(plan) {
+      currentPlan = plan;
+      $("emptyState").style.display = "none";
+      $("planContent").style.display = "block";
+
+      $("planTitle").textContent = `Plano de ${plan.nome} — ${plan.divisao_nome}`;
+      $("planSubtitle").textContent = `${plan.objetivo.toUpperCase()} • ${plan.nivel} • ${plan.dias_semana}x/semana • ~${plan.duracao_minutos} min/sessão`;
+
+      $("statsRow").innerHTML = `
+        <div class="stat">
+          <span>IMC</span>
+          <strong>${plan.imc}</strong>
+          <small>${plan.classificacao_imc}</small>
+        </div>
+        <div class="stat">
+          <span>Divisão</span>
+          <strong>${plan.dias_semana} dias</strong>
+          <small>${plan.divisao_nome.split(" ")[0]}</small>
+        </div>
+        <div class="stat">
+          <span>Duração</span>
+          <strong>${plan.duracao_minutos} min</strong>
+          <small>por sessão</small>
+        </div>
+        <div class="stat">
+          <span>Faixa calórica</span>
+          <strong style="font-size:0.86rem;">${plan.faixa_calorica_estimada.split(" (")[0]}</strong>
+          <small>${(plan.faixa_calorica_estimada.match(/\((.*)\)/) || ["", "estimativa"])[1]}</small>
+        </div>
+      `;
+
+      const alertsBox = $("alertsBox");
+      alertsBox.innerHTML = (plan.alertas_adaptacao || [])
+        .map((a) => `<div class="alert-box">⚠️ ${a}</div>`)
+        .join("");
+
+      $("summaryBox").textContent = plan.resumo;
+
+      const tabs = $("dayTabs");
+      tabs.innerHTML = "";
+      plan.dias.forEach((d, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab-btn" + (idx === 0 ? " active" : "");
+        b.textContent = `${d.dia_label} (${d.exercicios.length} ex.)`;
+        b.addEventListener("click", () => renderDay(plan, idx));
+        tabs.appendChild(b);
+      });
+
+      renderDay(plan, 0);
+    }
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveToHistory(plan) {
+      const list = getHistory().filter((p) => p.gerado_em !== plan.gerado_em);
+      list.unshift(plan);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 6)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      const box = $("historyList");
+      if (!list.length) {
+        box.innerHTML = `<span style="font-size: 0.78rem; color: var(--muted);">Nenhum plano salvo ainda.</span>`;
+        return;
+      }
+      box.innerHTML = "";
+      list.forEach((p, i) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        const dt = new Date(p.gerado_em).toLocaleDateString("pt-BR");
+        item.innerHTML = `
+          <div>
+            <strong>${p.nome}</strong> • ${p.objetivo}<br/>
+            <span style="color:var(--muted);font-size:0.72rem;">${p.dias_semana}x/sem • IMC ${p.imc} • ${dt}</span>
+          </div>
+          <div>
+            <button class="btn btn-sm" type="button" data-open="${i}">Abrir</button>
+            <button class="btn btn-sm" type="button" data-del="${i}">×</button>
+          </div>
+        `;
+        item.querySelector(`[data-open="${i}"]`).addEventListener("click", () => {
+          renderPlan(p);
+          showToast("Plano carregado do histórico");
+        });
+        item.querySelector(`[data-del="${i}"]`).addEventListener("click", () => {
+          const next = getHistory().filter((_, idx) => idx !== i);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          renderHistory();
+        });
+        box.appendChild(item);
+      });
+    }
+
+    $("workoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Gerando plano...";
+
+      const payload = {
+        nome: $("nome").value.trim() || "Atleta",
+        idade: Number($("idade").value),
+        sexo: $("sexo").value || null,
+        peso_kg: Number($("peso_kg").value),
+        altura_cm: Number($("altura_cm").value),
+        objetivo: $("objetivo").value,
+        nivel: $("nivel").value,
+        dias_semana: Number($("dias_semana").value),
+        duracao_minutos: Number($("duracao_minutos").value),
+        equipamentos: Array.from(selectedEquip),
+        lesoes_limitacoes: Array.from(selectedInjuries),
+        descricao_livre: $("descricao_livre").value.trim(),
+      };
+
+      try {
+        const res = await fetch("/treinos/gerar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = Array.isArray(data.detail)
+            ? data.detail.map((d) => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join("; ")
+            : (data.detail || "Dados inválidos");
+          throw new Error(msg);
+        }
+        renderPlan(data);
+        saveToHistory(data);
+        showToast("Plano gerado com sucesso!");
+      } catch (err) {
+        showToast(err.message || "Erro ao gerar treino", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gerar Plano de Treino";
+      }
+    });
+
+    $("copyMdBtn").addEventListener("click", async () => {
+      if (!currentPlan) return;
+      try {
+        await navigator.clipboard.writeText(currentPlan.markdown);
+        showToast("Markdown copiado para a área de transferência!");
+      } catch {
+        showToast("Não foi possível copiar automaticamente", true);
+      }
+    });
+
+    $("printBtn").addEventListener("click", () => window.print());
+
+    $("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      showToast("Histórico local limpo");
+    });
+
+    checkHealth();
+    loadCatalog();
+    renderHistory();
+  </script>
+</body>
+</html>

@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Testes (pytest)
+    name: Lint (ruff) & Testes (pytest)
     runs-on: ubuntu-latest
 
     steps:
@@ -23,6 +23,9 @@ jobs:
 
       - name: Instalar dependências
         run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check workout_api/treinos workout_api/main.py workout_api/routers.py workout_api/configs workout_api/contrib/dependencies.py tests/test_app.py tests/test_treinos.py
 
       - name: Rodar testes
         run: pytest
